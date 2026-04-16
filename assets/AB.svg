@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 210 210">
+  <defs>
+    <clipPath id="clip-left">
+      <rect x="0" y="0" width="105" height="210" />
+    </clipPath>
+    <clipPath id="clip-right">
+      <rect x="105" y="0" width="105" height="210" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clip-left)">
+    <path style="fill:#029b52;fill-opacity:1;stroke-width:16.8898;stroke-linejoin:round;paint-order:stroke fill markers" d="m 16.66875,0 h 176.6625 A 16.66875,16.66875 45 0 1 210,16.66875 v 176.6625 A 16.66875,16.66875 135 0 1 193.33125,210 H 16.66875 A 16.66875,16.66875 45 0 1 0,193.33125 V 16.66875 A 16.66875,16.66875 135 0 1 16.66875,0 Z" />
+    <path style="fill:#ffffff;fill-opacity:0.99805498;stroke-width:17;stroke-linejoin:round;paint-order:stroke fill markers" d="M 68.400402,32.95 V 85.650141 H 36.9 V 102.3499 l 68.10024,74.69983 68.09971,-74.69983 V 85.650141 H 141.60007 V 32.95 H 124.10036 L 105.00024,56.550108 85.900108,32.95 Z m 16.800007,24.499794 19.799831,24.600051 19.79982,-24.600051 v 44.800366 h 25.10028 l -44.9001,48.89986 -44.900108,-48.89986 h 25.100277 z" />
+  </g>
+
+  <g clip-path="url(#clip-right)">
+    <path style="fill:#F9B22D;fill-opacity:0.998055;stroke-width:16.8898;stroke-linejoin:round;paint-order:stroke fill markers" d="m 16.66875,0 h 176.6625 A 16.66875,16.66875 45 0 1 210,16.66875 v 176.6625 A 16.66875,16.66875 135 0 1 193.33125,210 H 16.66875 A 16.66875,16.66875 45 0 1 0,193.33125 V 16.66875 A 16.66875,16.66875 135 0 1 16.66875,0 Z" />
+    <path style="fill:#000000;fill-opacity:0.998055;stroke-width:17;stroke-linejoin:round;paint-order:stroke fill markers" d="M 68.400402,32.95 V 85.650141 H 36.9 v 16.699759 l 68.10024,74.69983 68.09971,-74.69983 V 85.650141 H 141.60007 V 32.95 H 124.10036 L 105.00024,56.550108 85.900108,32.95 Z m 16.800007,24.499794 19.799831,24.600051 19.79982,-24.600051 v 44.800366 h 25.10028 l -44.9001,48.89986 -44.900108,-48.89986 h 25.100277 z" />
+  </g>
+</svg>

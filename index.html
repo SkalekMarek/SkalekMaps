@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkalekMaps</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.5.2/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.5.2/dist/maplibre-gl.js"></script>
+  <!-- Přidán Turf.js pro výpočet kliknutí uvnitř MultiPolygonu -->
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+  <link rel="stylesheet" href="css/metro.css" />
+  <script src="data/metroData.js"></script>
+  <script src="js/metroLogic.js"></script>
+
+
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', Arial, sans-serif;
+      font-weight: 400;
+      font-style: normal;
+      line-height: normal;
+    }
+
+    /* ── DARK TOKENS ── */
+    :root {
+      --accent: #D4FF1A;
+      --accent-dim: rgba(212, 255, 26, 0.13);
+      --accent-glow: rgba(212, 255, 26, 0.38);
+      --bg-panel: #141414;
+      --bg-page: #0f0f0f;
+      --bg-2: #1e1e1e;
+      --bg-3: #282828;
+      --border: rgba(212, 255, 26, 0.20);
+      --border-on: #D4FF1A;
+      --text: #c2c2c2;
+      --text-dim: #505050;
+      --radius: 8px;
+      --ease: 0.18s ease;
+      --shadow: 0 4px 28px rgba(0, 0, 0, 0.90), 0 0 0 1px var(--border);
+    }
+
+    /* ── LIGHT / COLOUR TOKENS ── */
+    [data-theme="light"],
+    [data-theme="colour"] {
+      --accent: #0d0d0d;
+      --accent-dim: rgba(0, 0, 0, 0.06);
+      --accent-glow: rgba(0, 0, 0, 0);
+      --bg-panel: #ffffff;
+      --bg-page: #e8eaee;
+      --bg-2: #f4f4f8;
+      --bg-3: #e0e0e8;
+      --border: rgba(0, 0, 0, 0.14);
+      --border-on: #0d0d0d;
+      --text: #1a1a1a;
+      --text-dim: #686868;
+      --shadow: 0 2px 16px rgba(0, 0, 0, 0.10), 0 0 0 1px var(--border);
+    }
+
+    [data-theme="light"] #coords-display,
+    [data-theme="colour"] #coords-display {
+      color: #2a2a2a;
+    }
+
+    [data-theme="light"] #coords-display span,
+    [data-theme="colour"] #coords-display span {
+      color: #000;
+      opacity: 0.88;
+    }
+
+    [data-theme="light"] #loader,
+    [data-theme="colour"] #loader {
+      background: #e8eaee;
+    }
+
+    [data-theme="light"] .loader-ring,
+    [data-theme="colour"] .loader-ring {
+      border-color: rgba(0, 0, 0, 0.08);
+      border-top-color: #333;
+    }
+
+    [data-theme="light"] .loader-text,
+    [data-theme="colour"] .loader-text {
+      color: #444;
+    }
+
+    html,
+    body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--text);
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* ── HIDE ATTRIBUTION ── */
+    .maplibregl-ctrl-attrib,
+    .maplibregl-ctrl-attrib-inner,
+    .maplibregl-ctrl-attrib-button,
+    .maplibregl-ctrl-logo {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    /* ── SCALE BAR ── */
+    .maplibregl-ctrl-bottom-right {
+      bottom: 20px !important;
+      right: 16px !important;
+    }
+
+    [data-theme="dark"] .maplibregl-ctrl-scale {
+      background: transparent !important;
+      border: 2px solid #D4FF1A !important;
+      border-top: none !important;
+      color: #D4FF1A !important;
+      font-family: 'Roboto', Arial, sans-serif !important;
+      font-size: 10px !important;
+      font-weight: 400 !important;
+      letter-spacing: 0.06em !important;
+      padding: 2px 7px !important;
+      box-shadow: 0 0 10px rgba(212, 255, 26, 0.38) !important;
+      text-shadow: 0 0 6px rgba(212, 255, 26, 0.38) !important;
+    }
+
+    [data-theme="light"] .maplibregl-ctrl-scale,
+    [data-theme="colour"] .maplibregl-ctrl-scale {
+      background: transparent !important;
+      border: 2px solid #000 !important;
+      border-top: none !important;
+      color: #000 !important;
+      font-family: 'Roboto', Arial, sans-serif !important;
+      font-size: 10px !important;
+      font-weight: 400 !important;
+      letter-spacing: 0.06em !important;
+      padding: 2px 7px !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+    }
+
+    /* ── CONTROL CLUSTER ── */
+    #control-cluster {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 316px;
+    }
+
+    #search-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    #search-wrapper {
+      flex: 1;
+      position: relative;
+    }
+
+    #search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      pointer-events: none;
+      color: var(--accent);
+      opacity: 0.55;
+    }
+
+    #search-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px 0 36px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--accent);
+      font-size: 13px;
+      outline: none;
+      caret-color: var(--accent);
+      box-shadow: var(--shadow);
+      transition: border-color var(--ease), box-shadow var(--ease);
+    }
+
+    #search-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    #search-input:focus {
+      border-color: var(--border-on);
+      box-shadow: 0 0 0 2px var(--accent-dim), var(--shadow);
+    }
+
+    #settings-btn {
+      flex-shrink: 0;
+      width: 42px;
+      height: 42px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--accent);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+      transition: border-color var(--ease), background var(--ease), transform var(--ease);
+    }
+
+    #settings-btn:hover {
+      border-color: var(--border-on);
+      background: var(--accent-dim);
+      transform: rotate(30deg);
+    }
+
+    #settings-btn.active {
+      border-color: var(--border-on);
+      background: var(--accent-dim);
+      transform: rotate(90deg);
+    }
+
+    #settings-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    #search-results {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: none;
+      z-index: 300;
+    }
+
+    #search-results.visible {
+      display: block;
+    }
+
+    .result-item {
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.08);
+      transition: background var(--ease), color var(--ease);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-item:last-child {
+      border-bottom: none;
+    }
+
+    .result-item:hover {
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    .result-item.loading {
+      color: var(--text-dim);
+      font-style: italic;
+      cursor: default;
+    }
+
+    #settings-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transition: max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease, padding 0.18s ease;
+    }
+
+    #settings-panel.open {
+      max-height: 400px;
+      opacity: 1;
+      padding: 6px 0;
+    }
+
+    .settings-header {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      padding: 10px 16px 6px;
+      opacity: 0.60;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: background var(--ease);
+      border-radius: 5px;
+      margin: 0 4px;
+    }
+
+    .toggle-row:hover {
+      background: var(--accent-dim);
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .toggle-row:hover .toggle-label {
+      color: var(--accent);
+    }
+
+    .toggle-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      display: block;
+      margin-top: 1px;
+    }
+
+    .toggle-switch {
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      display: none;
+    }
+
+    .toggle-track {
+      width: 36px;
+      height: 20px;
+      background: var(--bg-3);
+      border-radius: 10px;
+      border: 1px solid rgba(128, 128, 128, 0.15);
+      position: relative;
+      cursor: pointer;
+      transition: background var(--ease), border-color var(--ease);
+    }
+
+    .toggle-track::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      background: var(--text-dim);
+      border-radius: 50%;
+      transition: transform var(--ease), background var(--ease), box-shadow var(--ease);
+    }
+
+    .toggle-switch input:checked+.toggle-track {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+    }
+
+    .toggle-switch input:checked+.toggle-track::after {
+      transform: translateX(16px);
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+    }
+
+    /* ── THEME SELECTOR (3-way segmented) ── */
+    .theme-selector-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-radius: 5px;
+      margin: 0 4px;
+    }
+
+    .theme-segments {
+      display: flex;
+      background: var(--bg-3);
+      border-radius: 6px;
+      border: 1px solid rgba(128, 128, 128, 0.15);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .theme-segments input[type="radio"] {
+      display: none;
+    }
+
+    .theme-seg-label {
+      padding: 4px 10px;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: background var(--ease), color var(--ease), box-shadow var(--ease);
+      user-select: none;
+      text-transform: uppercase;
+      position: relative;
+    }
+
+    .theme-seg-label:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 4px;
+      bottom: 4px;
+      width: 1px;
+      background: rgba(128, 128, 128, 0.15);
+    }
+
+    .theme-seg-label:hover {
+      color: var(--text);
+      background: var(--accent-dim);
+    }
+
+    .theme-segments input[type="radio"]:checked+.theme-seg-label {
+      background: var(--accent-dim);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent), 0 0 8px var(--accent-glow);
+    }
+
+    /* ── SIDE BUTTONS ── */
+    #side-controls {
+      position: absolute;
+      right: 16px;
+      bottom: 58px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .side-btn {
+      width: 36px;
+      height: 36px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--accent);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+      font-size: 20px;
+      line-height: 1;
+      user-select: none;
+      transition: border-color var(--ease), background var(--ease), transform var(--ease);
+    }
+
+    .side-btn:hover {
+      border-color: var(--border-on);
+      background: var(--accent-dim);
+      transform: scale(1.08);
+    }
+
+    .side-btn:active {
+      transform: scale(0.95);
+    }
+
+    .side-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .side-btn-gap {
+      height: 6px;
+    }
+
+    /* ── COORDS ── */
+    #coords-display {
+      position: absolute;
+      bottom: 20px;
+      left: 16px;
+      z-index: 100;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    #coords-display span {
+      color: var(--accent);
+      opacity: 0.55;
+    }
+
+    /* ── TOAST ── */
+    #toast {
+      position: absolute;
+      bottom: 52px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 8px 18px;
+      font-size: 12px;
+      color: var(--accent);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      z-index: 500;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── GEO MARKER ── */
+    .loc-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid #000;
+      animation: loc-pulse 2s infinite;
+    }
+
+    @keyframes loc-pulse {
+      0% {
+        box-shadow: 0 0 0 0 var(--pulse-color, rgba(212, 255, 26, 0.55));
+      }
+
+      70% {
+        box-shadow: 0 0 0 10px rgba(0, 0, 0, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+      }
+    }
+
+    /* ── LOADER ── */
+    #loader {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-page);
+      z-index: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition: opacity 0.45s ease;
+    }
+
+    #loader.gone {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-ring {
+      width: 42px;
+      height: 42px;
+      border: 2px solid rgba(212, 255, 26, 0.10);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    .loader-text {
+      font-size: 11px;
+      letter-spacing: 0.20em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.60;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loader">
+    <div class="loader-ring"></div>
+    <div class="loader-text">Loading Map&hellip;</div>
+  </div>
+
+  <div id="map"></div>
+
+  <div id="control-cluster">
+    <div id="search-row">
+      <div id="search-wrapper">
+        <svg id="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input id="search-input" type="text" placeholder="Search address, place, coordinates…" autocomplete="off"
+          spellcheck="false" aria-label="Map search" />
+        <div id="search-results" role="listbox" aria-label="Search results"></div>
+      </div>
+
+      <button id="settings-btn" title="Map settings" aria-label="Open map settings" aria-expanded="false">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06
+                   a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09
+                   A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83
+                   l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09
+                   A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83
+                   l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09
+                   a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83
+                   l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09
+                   a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="settings-panel" role="menu">
+      <div class="settings-header">Display</div>
+
+      <div class="theme-selector-row" role="menuitem">
+        <span>
+          <span class="toggle-label">Theme</span>
+          <span class="toggle-sub">Light, Dark, Colour</span>
+        </span>
+        <div class="theme-segments" id="theme-select">
+          <input type="radio" name="theme" id="theme-light" value="light" /><label class="theme-seg-label"
+            for="theme-light">Light</label>
+          <input type="radio" name="theme" id="theme-dark" value="dark" checked /><label class="theme-seg-label"
+            for="theme-dark">Dark</label>
+          <input type="radio" name="theme" id="theme-colour" value="colour" /><label class="theme-seg-label"
+            for="theme-colour">Colour</label>
+        </div>
+      </div>
+
+      <label class="toggle-row" for="toggle-labels" role="menuitem">
+        <span>
+          <span class="toggle-label">Street Names</span>
+          <span class="toggle-sub">Show / hide all map labels</span>
+        </span>
+        <div class="toggle-switch">
+          <input type="checkbox" id="toggle-labels" checked />
+          <div class="toggle-track"></div>
+        </div>
+      </label>
+
+      <label class="toggle-row" for="toggle-3d" role="menuitem">
+        <span>
+          <span class="toggle-label">3D Budovy</span>
+          <span class="toggle-sub">Zobrazit modely budov</span>
+        </span>
+        <div class="toggle-switch">
+          <input type="checkbox" id="toggle-3d" checked />
+          <div class="toggle-track"></div>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div id="side-controls">
+    <button class="side-btn" id="geolocate-btn" title="My location" aria-label="Go to my location">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+      </svg>
+    </button>
+    <div class="side-btn-gap"></div>
+    <button class="side-btn" id="zoom-in-btn" title="Zoom in" aria-label="Zoom in">+</button>
+    <button class="side-btn" id="zoom-out-btn" title="Zoom out" aria-label="Zoom out">−</button>
+  </div>
+
+  <div id="coords-display" aria-live="polite">
+    <span id="coord-lat">—</span>, <span id="coord-lng">—</span>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    /* ============================================================
+       SkalekMaps v13.0 — JSON Interception Architecture
+       ============================================================
+       STRATEGY: Instead of loading CartoDB's style URL directly
+       and fighting async tile/layer resolution, we:
+         1. fetch() the style JSON from CartoDB
+         2. Mutate the json.layers array in JavaScript
+         3. Call map.setStyle(mutatedJson)
+
+       The map engine receives FINAL styling instructions before
+       it even starts rendering. Zero race conditions.
+       ============================================================ */
+
+    const DARK_URL = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+    const LIGHT_URL = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
+    const ACCENT = '#D4FF1A';
+    const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
+    const MARKER_DARK = '#D4FF1A';
+    const MARKER_LITE = '#e53e3e';
+
+    const LANG_EXPR = [
+      'coalesce',
+      ['get', 'name:cs'], ['get', 'name_cs'],
+      ['get', 'name:en'], ['get', 'name_en'],
+      ['get', 'name'],
+    ];
+
+    // UŽIVATEL: Zde pak vložíš to pole (Array), které se zkopíruje z konzole.
+    // Např. const highlightedBuildingCoords = [[ [14.xxx, 50.yyy], ... ]];
+    const highlightedBuildingCoords = [[[14.157423377037048, 49.788399052444504], [14.157407283782959, 49.78832978570716], [14.157326817512512, 49.78834017572407], [14.157321453094482, 49.78832978570716], [14.157203435897827, 49.78834363906256], [14.157230257987976, 49.788444075770684], [14.157353639602661, 49.78843022244399], [14.157342910766602, 49.78840597911281], [14.157423377037048, 49.788399052444504]]];
+
+    let currentTheme = 'dark';
+    let labelsVisible = true;
+    let is3D = true;
+    let geoMarkerEl = null;
+
+    /* Cache fetched style JSON to avoid re-fetching on rapid toggles */
+    const styleCache = {};
+
+    function syncThemeAttr() {
+      document.documentElement.dataset.theme = currentTheme;
+    }
+    syncThemeAttr();
+
+    function dotColor() { return currentTheme === 'dark' ? MARKER_DARK : MARKER_LITE; }
+    function dotPulse() { return currentTheme === 'dark' ? 'rgba(212,255,26,0.55)' : 'rgba(229,62,62,0.55)'; }
+    function paintDot(el) {
+      if (!el) return;
+      el.style.background = dotColor();
+      el.style.setProperty('--pulse-color', dotPulse());
+    }
+
+    /* ============================================================
+       MAP — pitch 0 default, user can freely tilt/rotate.
+       Initialize with a blank style; loadTheme() will set the real one.
+       ============================================================ */
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: { version: 8, sources: {}, layers: [] },
+      center: [14.4378, 50.0755],
+      zoom: 13,
+      pitch: 0,
+      bearing: 0,
+      antialias: false,
+      attributionControl: false,
+      fadeDuration: 80,
+      trackResize: true,
+      renderWorldCopies: true,
+    });
+    
+    // Initialize custom Metro interactions and assets
+    window.mapInstance = map; // For MetroLogic to access
+    MetroLogic.init(map);
+
+    map.addControl(
+      new maplibregl.ScaleControl({ maxWidth: 100, unit: 'metric' }),
+      'bottom-right'
+    );
+
+    /* ============================================================
+       CORE: loadTheme(theme)  — 'dark' | 'light' | 'colour'
+       ============================================================
+       1. Fetch the raw CartoDB style JSON
+       2. Deep-clone it (so cache stays pristine)
+       3. Mutate layers:
+          a. Hide native buildings (when 3D on)
+          b. Admin border visibility
+          c. Highway line colors (+ colour-mode orange)
+          d. Colour-mode fill mutations (water/nature)
+          e. Language coalesce on all symbol layers
+          f. Label visibility
+       4. Inject 3D building fill-extrusion layer
+       5. Call map.setStyle(mutatedJson)
+       6. Dismiss loader once map fires 'idle'
+       ============================================================ */
+    async function loadTheme(theme) {
+      const dark = theme === 'dark';
+      const colour = theme === 'colour';
+      const url = dark ? DARK_URL : LIGHT_URL;
+
+      /* Fetch (with cache) */
+      if (!styleCache[url]) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Style fetch failed: ${res.status}`);
+        styleCache[url] = await res.json();
+      }
+
+      /* Deep clone so mutations don't corrupt the cache */
+      const style = JSON.parse(JSON.stringify(styleCache[url]));
+
+      /* ── Mutation pass ── */
+      let firstSymbolIdx = -1;
+
+      for (let i = 0; i < style.layers.length; i++) {
+        const layer = style.layers[i];
+        const id = layer.id.toLowerCase();
+
+        /* ── A. HIDE NATIVE 2D BUILDINGS ── */
+        // Zabrání grafickým chybám a průhlednosti tím, že skryje původní budovy z CartoDB
+        if (is3D && (id.includes('building') || id === 'buildings')) {
+          layer.layout = { ...layer.layout, visibility: 'none' };
+          continue; // Přeskočí další úpravy pro tuto vrstvu
+        }
+
+        /* ── B. ADMIN BORDERS: hide sub-national ── */
+        if (/admin[-_][1-9]/.test(id) || /boundary[-_][1-9]/.test(id)) {
+          layer.layout = { ...layer.layout, visibility: 'none' };
+        }
+
+        /* ── C. HIGHWAY LINE COLORS ── */
+        if (layer.type === 'line') {
+          /* Skip non-road lines */
+          if (/waterway|water-|ocean|sea|coastline/.test(id)) continue;
+          if (/admin|boundary/.test(id)) continue;
+          if (/rail|tram|transit|subway|funicular/.test(id)) continue;
+
+          const isCasing = id.endsWith('-case') || id.endsWith('_case');
+
+          if (!layer.paint) layer.paint = {};
+
+          if (colour) {
+            layer.paint['line-color'] = isCasing ? '#c48a00' : '#F8B501';
+          } else if (dark) {
+            layer.paint['line-color'] = isCasing ? '#1e1e1e' : '#333333';
+          } else {
+            layer.paint['line-color'] = isCasing ? '#e0e0e0' : '#888888';
+          }
+        }
+
+        /* ── C2. COLOUR MODE — FILL MUTATIONS ── */
+        if (colour && layer.type === 'fill') {
+          if (!layer.paint) layer.paint = {};
+
+          if (/water/.test(id)) {
+            layer.paint['fill-color'] = '#3EA4F0';
+          } else if (/park|wood|forest|grass|landcover|vegetation|green/.test(id)) {
+            layer.paint['fill-color'] = '#77AE4D';
+          }
+        }
+
+        /* ── D. LANGUAGE on symbol layers ── */
+        if (layer.type === 'symbol') {
+          if (firstSymbolIdx === -1) firstSymbolIdx = i;
+
+          if (!layer.layout) layer.layout = {};
+          if (layer.layout['text-field'] !== undefined) {
+            layer.layout['text-field'] = LANG_EXPR;
+          }
+
+          /* ── E. LABEL VISIBILITY ── */
+          if (!labelsVisible) {
+            layer.layout.visibility = 'none';
+          }
+        }
+      }
+
+      /* ── F. INJECT 3D BUILDING EXTRUSION ── */
+      if (is3D) {
+        const extColor = dark ? '#232623' : '#7a7a7a';
+
+        const buildingLayer = {
+          id: 'sk-bldg',
+          type: 'fill-extrusion',
+          source: 'carto',
+          'source-layer': 'building',
+          minzoom: 14,
+          paint: {
+            'fill-extrusion-color': extColor,
+            // Odstraněna interpolace ze zoomu - budovy vyskočí hned v plné velikosti a plné barvě
+            'fill-extrusion-height': [
+              'coalesce',
+              ['get', 'render_height'],
+              ['*', ['coalesce', ['get', 'levels'], 1], 3.5],
+              ['get', 'height'],
+              8
+            ],
+            'fill-extrusion-base': [
+              'coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0
+            ],
+            // Tvrdá opacita 1 = 100% neprůhlednost
+            'fill-extrusion-opacity': 1,
+          }
+        };
+
+        /* Insert right before the first symbol layer (so buildings render under labels) */
+        if (firstSymbolIdx !== -1) {
+          style.layers.splice(firstSymbolIdx, 0, buildingLayer);
+        } else {
+          style.layers.push(buildingLayer);
+        }
+
+        /* ── INJECT SPECIFIC HIGHLIGHTED BUILDING GEOJSON ── */
+        if (highlightedBuildingCoords) {
+          style.sources['highlight-src'] = {
+            type: 'geojson',
+            data: {
+              type: 'Feature',
+              properties: {
+                render_height: 8,
+                render_min_height: 0
+              },
+              geometry: {
+                type: 'Polygon',
+                coordinates: highlightedBuildingCoords
+              }
+            }
+          };
+
+          const highlightLayer = {
+            id: 'sk-bldg-highlight',
+            type: 'fill-extrusion',
+            source: 'highlight-src',
+            minzoom: 14,
+            paint: {
+              'fill-extrusion-color': '#8B4513',
+              'fill-extrusion-height': 8.2, // Kryje původní výšku 8
+              'fill-extrusion-base': 0,
+              'fill-extrusion-opacity': 1
+            }
+          };
+
+          if (firstSymbolIdx !== -1) {
+            style.layers.splice(firstSymbolIdx + 1, 0, highlightLayer);
+          } else {
+            style.layers.push(highlightLayer);
+          }
+        }
+      }
+
+      /* ── G. INJECT METRO LAYERS ── */
+      MetroLogic.injectLayers(style, currentTheme);
+
+      /* ── SET THE FULLY MUTATED STYLE ── */
+      map.setStyle(style);
+
+      /* Dismiss loader once map is idle (tiles rendered) */
+      map.once('idle', () => {
+        dismissLoader();
+      });
+    }
+
+    /* ============================================================
+       INITIAL LOAD — fire immediately
+       ============================================================ */
+    loadTheme(currentTheme).catch(err => {
+      console.error('[SM] Initial theme load failed:', err);
+      dismissLoader();
+    });
+
+    /* ============================================================
+       THEME SELECTOR (3-way)
+       ============================================================ */
+    document.getElementById('theme-select').addEventListener('change', function (e) {
+      if (!e.target.value) return;
+      currentTheme = e.target.value;
+      syncThemeAttr();
+      paintDot(geoMarkerEl);
+      showLoader();
+      loadTheme(currentTheme).catch(err => {
+        console.error('[SM] Theme switch failed:', err);
+        dismissLoader();
+      });
+      MetroLogic.updateTheme(currentTheme);
+      const labels = { dark: 'Dark mode', light: 'Light mode', colour: 'Colour mode' };
+      showToast(labels[currentTheme]);
+    });
+
+    /* ============================================================
+       LABELS TOGGLE
+       ============================================================ */
+    document.getElementById('toggle-labels').addEventListener('change', function () {
+      labelsVisible = this.checked;
+      /* Re-apply full theme so labels state is baked into JSON */
+      loadTheme(currentTheme).catch(err => {
+        console.error('[SM] Label toggle failed:', err);
+      });
+      showToast(`Labels ${labelsVisible ? 'on' : 'off'}`);
+    });
+
+    /* ============================================================
+       3D BUILDINGS TOGGLE
+       ============================================================ */
+    document.getElementById('toggle-3d').addEventListener('change', function () {
+      is3D = this.checked;
+      showLoader();
+      loadTheme(currentTheme).catch(err => {
+        console.error('[SM] 3D toggle failed:', err);
+        dismissLoader();
+      });
+      showToast(is3D ? '3D budovy zapnuty' : '2D mapa');
+    });
+
+    /* ============================================================
+       SETTINGS PANEL
+       ============================================================ */
+    const settingsBtn = document.getElementById('settings-btn');
+    const settingsPanel = document.getElementById('settings-panel');
+
+    settingsBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = settingsPanel.classList.toggle('open');
+      settingsBtn.classList.toggle('active', open);
+      settingsBtn.setAttribute('aria-expanded', open);
+    });
+
+    document.addEventListener('click', e => {
+      if (!settingsPanel.contains(e.target) && e.target !== settingsBtn) {
+        settingsPanel.classList.remove('open');
+        settingsBtn.classList.remove('active');
+        settingsBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    /* ============================================================
+       ZOOM
+       ============================================================ */
+    document.getElementById('zoom-in-btn').addEventListener('click',
+      () => map.zoomIn({ duration: 220 }));
+    document.getElementById('zoom-out-btn').addEventListener('click',
+      () => map.zoomOut({ duration: 220 }));
+
+    /* ============================================================
+       GEOLOCATE
+       ============================================================ */
+    let geoMarker = null;
+
+    document.getElementById('geolocate-btn').addEventListener('click', () => {
+      if (!navigator.geolocation) { showToast('Geolocation unavailable'); return; }
+      showToast('Locating…');
+      navigator.geolocation.getCurrentPosition(
+        ({ coords: { latitude: lat, longitude: lng } }) => {
+          if (geoMarker) geoMarker.remove();
+          const dot = document.createElement('div');
+          dot.className = 'loc-dot';
+          paintDot(dot);
+          geoMarkerEl = dot;
+          geoMarker = new maplibregl.Marker({ element: dot })
+            .setLngLat([lng, lat]).addTo(map);
+          map.flyTo({ center: [lng, lat], zoom: 15, duration: 900, essential: true });
+          showToast('Location found');
+        },
+        () => showToast('Location access denied'),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    });
+
+    /* ============================================================
+       COORDINATE DISPLAY
+       ============================================================ */
+    const coordLat = document.getElementById('coord-lat');
+    const coordLng = document.getElementById('coord-lng');
+    map.on('mousemove', e => {
+      coordLat.textContent = e.lngLat.lat.toFixed(5);
+      coordLng.textContent = e.lngLat.lng.toFixed(5);
+    });
+
+    map.on('click', e => {
+      const features = map.queryRenderedFeatures(e.point, { layers: ['sk-bldg'] });
+      if (features.length > 0) {
+        const feature = features[0];
+        if (feature.geometry.type === 'MultiPolygon' && window.turf) {
+          let clickedPolyCoords = null;
+          const point = turf.point([e.lngLat.lng, e.lngLat.lat]);
+
+          for (let i = 0; i < feature.geometry.coordinates.length; i++) {
+            const polyCoords = feature.geometry.coordinates[i];
+            try {
+              const poly = turf.polygon(polyCoords);
+              if (turf.booleanPointInPolygon(point, poly)) {
+                clickedPolyCoords = polyCoords;
+                break;
+              }
+            } catch (err) { /* ignore invalids */ }
+          }
+
+          if (clickedPolyCoords) {
+            console.log("NAŠEL JSEM TVŮJ DŮM! Zkopíruj celé TOTO POLE do 'highlightedBuildingCoords':");
+            console.log(JSON.stringify(clickedPolyCoords));
+          } else {
+            console.log("Příliš blízko kraje - klikni přesněji do středu jedné budovy.");
+          }
+        } else if (feature.geometry.type === 'Polygon') {
+          console.log("NAŠEL JSEM TVŮJ DŮM! Zkopíruj celé TOTO POLE do 'highlightedBuildingCoords':");
+          console.log(JSON.stringify(feature.geometry.coordinates));
+        } else {
+          console.log("Geometrie budovy není rozpoznána.");
+        }
+      }
+    });
+
+    /* ============================================================
+       SEARCH
+       ============================================================ */
+    const searchInput = document.getElementById('search-input');
+    const searchResults = document.getElementById('search-results');
+    let debounceTimer = null;
+    let lastQuery = '';
+    let abortCtrl = null;
+
+    searchInput.addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      const q = searchInput.value.trim();
+      if (!q || q === lastQuery) { closeResults(); return; }
+      debounceTimer = setTimeout(() => doSearch(q), 370);
+    });
+
+    searchInput.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { closeResults(); searchInput.blur(); }
+      if (e.key === 'Enter') { const q = searchInput.value.trim(); if (q) doSearch(q, true); }
+    });
+
+    document.addEventListener('click', e => {
+      if (!searchResults.contains(e.target) && e.target !== searchInput) closeResults();
+    });
+
+    async function doSearch(query, immediate = false) {
+      if (!query) return;
+      lastQuery = query;
+      const m = query.match(/^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/);
+      if (m) {
+        const lat = +m[1], lng = +m[2];
+        if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          flyToPoint(lat, lng, `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+          closeResults(); return;
+        }
+      }
+      searchResults.innerHTML = '<div class="result-item loading">Searching…</div>';
+      searchResults.classList.add('visible');
+      if (abortCtrl) abortCtrl.abort();
+      abortCtrl = new AbortController();
+      try {
+        const bounds = map.getBounds();
+        const viewbox = `${bounds.getWest()},${bounds.getNorth()},${bounds.getEast()},${bounds.getSouth()}`;
+        const res = await fetch(
+          `${NOMINATIM}?q=${encodeURIComponent(query)}&format=jsonv2&limit=6&addressdetails=1&accept-language=cs,en&bounded=0&viewbox=${viewbox}`,
+          { signal: abortCtrl.signal }
+        );
+        const data = await res.json();
+        abortCtrl = null;
+        renderResults(data, immediate);
+      } catch (err) {
+        if (err.name !== 'AbortError') { closeResults(); showToast('Search unavailable'); }
+      }
+    }
+
+    function closeResults() {
+      searchResults.classList.remove('visible');
+      setTimeout(() => { searchResults.innerHTML = ''; }, 160);
+    }
+
+    function renderResults(data, autoJump) {
+      if (!data || !data.length) {
+        searchResults.innerHTML = '<div class="result-item loading">No results</div>';
+        searchResults.classList.add('visible'); return;
+      }
+      if (autoJump && data.length === 1) { pickResult(data[0]); return; }
+      searchResults.innerHTML = '';
+      data.forEach(item => {
+        const d = document.createElement('div');
+        d.className = 'result-item';
+        d.setAttribute('role', 'option');
+        d.textContent = item.display_name;
+        d.addEventListener('mousedown', e => { e.preventDefault(); pickResult(item); });
+        searchResults.appendChild(d);
+      });
+      searchResults.classList.add('visible');
+    }
+
+    function pickResult(item) {
+      searchInput.value = item.display_name;
+      flyToPoint(+item.lat, +item.lon, item.display_name);
+      closeResults();
+    }
+
+    /* ============================================================
+       FLY TO + SEARCH MARKER
+       ============================================================ */
+    let searchMarker = null;
+
+    function flyToPoint(lat, lng, label) {
+      map.flyTo({
+        center: [lng, lat], zoom: 15, duration: 820, essential: true,
+        easing: t => t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t
+      });
+      if (searchMarker) searchMarker.remove();
+      const dot = document.createElement('div');
+      dot.style.cssText = `
+        width:12px; height:12px; background:${ACCENT}; border-radius:50%;
+        border:2px solid #000;
+        box-shadow: 0 0 12px ${ACCENT}, 0 0 24px rgba(212,255,26,0.35);
+      `;
+      const popup = new maplibregl.Popup({
+        offset: 14, closeButton: true, closeOnClick: false, className: 'sk-popup'
+      }).setHTML(`
+        <style>
+          .sk-popup .maplibregl-popup-content {
+            background: #141414; border: 1px solid rgba(212,255,26,0.22);
+            border-radius: 8px; font-family: 'Roboto', Arial, sans-serif;
+            font-size: 11px; color: #c2c2c2; padding: 8px 12px;
+            max-width: 220px; box-shadow: 0 4px 20px rgba(0,0,0,0.90);
+          }
+          .sk-popup .maplibregl-popup-tip { border-top-color: #141414; }
+          .sk-popup .maplibregl-popup-close-button {
+            color: rgba(212,255,26,0.44); font-size: 14px; padding: 4px 8px;
+          }
+        </style>
+        <div style="color:#D4FF1A;font-size:9px;letter-spacing:.08em;margin-bottom:5px">LOCATION</div>
+        <div style="line-height:1.55">${label}</div>
+      `);
+      searchMarker = new maplibregl.Marker({ element: dot })
+        .setLngLat([lng, lat]).setPopup(popup).addTo(map);
+      popup.addTo(map);
+    }
+
+    /* ============================================================
+       KEYBOARD SHORTCUTS
+       ============================================================ */
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey && e.key === 'f') ||
+        (e.key === '/' && document.activeElement.tagName !== 'INPUT')) {
+        e.preventDefault(); searchInput.focus(); searchInput.select();
+      }
+      if (e.key === 'Escape') {
+        settingsPanel.classList.remove('open');
+        settingsBtn.classList.remove('active');
+        settingsBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    /* ============================================================
+       TOAST
+       ============================================================ */
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg, ms = 2200) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+    }
+
+    /* ============================================================
+       LOADER — show/hide/dismiss
+       ============================================================ */
+    function showLoader() {
+      const el = document.getElementById('loader');
+      if (el) {
+        el.classList.remove('gone');
+        loaderDone = false;
+      }
+    }
+
+    let loaderDone = false;
+    function dismissLoader() {
+      if (loaderDone) return;
+      loaderDone = true;
+      const el = document.getElementById('loader');
+      if (!el) return;
+      el.classList.add('gone');
+    }
+    /* Fallback: if everything fails, hide loader after 12s */
+    setTimeout(dismissLoader, 12000);
+  </script>
+
+</body>
+
+</html>

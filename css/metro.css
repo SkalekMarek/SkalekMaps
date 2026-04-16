@@ -1,0 +1,117 @@
+/* Metro Popup Styles */
+
+.sk-metro-popup .maplibregl-popup-content {
+  border-radius: 8px;
+  font-family: 'Roboto', Arial, sans-serif;
+  padding: 10px 14px;
+  max-width: 250px;
+  min-width: 200px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.90);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sk-metro-popup .maplibregl-popup-close-button {
+  font-size: 16px;
+  padding: 4px 8px;
+  color: inherit;
+  opacity: 0.6;
+  outline: none;
+}
+.sk-metro-popup .maplibregl-popup-close-button:hover {
+  opacity: 1;
+  background: transparent;
+}
+
+/* Dark Theme */
+.sk-metro-popup.dark .maplibregl-popup-content {
+  background: #141414;
+  border: 1px solid rgba(212,255,26,0.22);
+  color: #c2c2c2;
+}
+.sk-metro-popup.dark .maplibregl-popup-tip {
+  border-top-color: #141414;
+}
+
+/* Light / Colour Theme */
+.sk-metro-popup.light .maplibregl-popup-content,
+.sk-metro-popup.colour .maplibregl-popup-content {
+  background: #ffffff;
+  border: 1px solid rgba(0,0,0,0.14);
+  color: #1a1a1a;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.15);
+}
+.sk-metro-popup.light .maplibregl-popup-tip,
+.sk-metro-popup.colour .maplibregl-popup-tip {
+  border-top-color: #ffffff;
+}
+
+/* Metro Departures UI */
+.metro-departure-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metro-header {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.sk-metro-popup.dark .metro-header { color: #D4FF1A; }
+.sk-metro-popup.light .metro-header, 
+.sk-metro-popup.colour .metro-header { color: #0d0d0d; }
+
+.metro-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.metro-badge {
+  color: #fff;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 10px;
+  font-weight: bold;
+  text-align: center;
+  min-width: 20px;
+}
+
+.metro-dest {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.metro-time-stack {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.metro-sched {
+  font-size: 9px;
+  opacity: 0.6;
+}
+
+.metro-countdown {
+  font-size: 15px;
+  font-weight: bold;
+}
+.sk-metro-popup.dark .metro-countdown { color: #ffffff; }
+
+.metro-popup-loading, .metro-popup-error {
+  text-align: center;
+  padding: 10px 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
